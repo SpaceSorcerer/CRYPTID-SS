@@ -18,8 +18,22 @@ CRYPTID-SS (CRYPTic IDentification of Splice Sites) is a pipeline which detects 
 Download cryptidSS_main.sh, cryptidSS_filterSites.py and cryptidSS_strandAssign.py in same directory
 Download and install the prerequisite packages
 
-#Usage 
+# Usage 
 ```
 cryptidSS_main.sh -N sample -I input_fastq -T threads -S star_index -A gtf -G genome -P phylop_file -M maxent_dir -X maxent_models -Y maxent_mex25 -R repeats -V variants
+
+Arguments:
+-N <em>sample name assigned to output file<em>
+-I) <em>path to input fastq<em>
+-T) <em>number of available threads<em>
+-S) <em>path to star index<em>
+-A) <em>path to annotation gtf file<em>
+-G) <em>path to the genome fasta file<em>
+-P) <em>path phyloP conservation file (.bw)<em>
+-M) <em>path to directory containing maxent files<em>
+-X) <em>path to maxent models file<em>
+-Y) <em>path to maxent_mex25 file<em>
+-R) <em>path to repeat regions file<em>
+-V) <em>path to genomic variants file<em>
 ```
 
