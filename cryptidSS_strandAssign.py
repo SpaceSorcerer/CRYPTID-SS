@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+
+import os 
+import sys
+#sys.path.append("/pi/athma.pai-umw/software/pandas/pandas-1.5.3")
+#sys.path.append("/pi/athma.pai-umw/software/numpy/numpy-1.24.1")
+#sys.path.append("/pi/athma.pai-umw/software/pysam/pysam-0.20.0")
+
+sample=sys.argv[1]
+bam_path=sys.argv[2]
+splicejunx_path=sys.argv[3]
+output_path=sys.argv[4]
+print("sample name: ",sample)
+print("input bam file: ",bam_path)
+print("input splicejunxchx file: ",splicejunx_path)
+
+#import pdb; pdb.set_trace()
+#os.chdir("/nl/umw_athma_pai/eraj/012221_noisy_novogene/analysis/strand_issue/")
+
+import pysam 
+import pandas as pd
+import datetime
+import numpy as np
+
+print("loading bam file...")
+samfile = pysam.AlignmentFile(bam_path, "rb")
+bam_it = samfile.fetch()
+
+### make dataframe and get all the relevant information in dataframe by parsing the bam file
+#df = pd.DataFrame(columns = ['read_name','flag','chr', 'jmbc', 'jibi'])
+cur_time = datetime.datetime.now()  
+#print(datetime.datetime.now())     
+x = 1
+read_list = []
+# for read in bam_it:read_list.append({'read_name' : read.query_name, 'flag' : read.flag, 'chr' : read.reference_name, 'jmbc':read.get_tag('jM'), 'jibi' :read.get_tag('jI') })
+
+for read in bam_it:
+        read_list.append({'read_name' : read.query_name, 'flag' : read.flag, 'chr' : read.reference_name, 'jmbc':read.get_tag('jM'), 'jibi' :read.get_tag('jI') })
+
+#print (datetime.datetime.now() - cur_time)    
+#import pickle
+#df.to_pickle("df_102722_unique_junc.pkl")
+df = pd.DataFrame.from_dict(read_list)
+df=df[(df["flag"] != 256) & (df["flag"] != 272) & (df["jmbc"] != -1)]
+
+
+## assign read mate orientation to each read 
+name=df["read_name"].str.split("_", expand = True)
+df['read_mate']=name.iloc[:,1]
+df['read']="NA"
+df.loc[df.read_mate.str.startswith('1:N:'), 'read'] = "read1"
+df.loc[df.read_mate.str.startswith('2:N:'), 'read'] = "read2"
+
+print("extracting intron information...")
+#print(datetime.datetime.now())     
+#cur_time = datetime.datetime.now()  
+from functools import reduce
+motifs=np.concatenate([np.array(i) for i in df["jmbc"]])
+coords=np.concatenate([np.array(i) for i in df["jibi"]])
+#print("done")
+coords_start=list(range(0,len(coords),2))
+coords_end=list(range(1,len(coords),2))
+#print("done2")
+from operator import itemgetter
+coords_start2=(list(itemgetter(*coords_start)(coords)))
+coords_end2=(list(itemgetter(*coords_end)(coords)))
+#print("done3")
+jmbc_count=[len(x) for x in df["jmbc"]]
+
+flags=np.repeat(list(df["flag"]),jmbc_count)
+
+chrs=np.repeat(list(df["chr"]),jmbc_count)
+read_mate=np.repeat(list(df["read"]),jmbc_count)
+#print("done4")
+introns = pd.DataFrame(data={'chr':chrs,'intron_start':coords_start2,'intron_end':coords_end2,'flag':flags, 'motif':motifs, 'read_mate':read_mate})
+#print (datetime.datetime.now() - cur_time)    
+#print("done5")
+#import pickle
+#introns.to_pickle("introns_102922_unique_junc.pkl")
+
+introns['id']= introns['chr'].astype(str)+ "_" + introns['intron_start'].astype(str) + "_" + introns['intron_end'].astype(str)+ "_" + introns['motif'].astype(str)
+introns['strand']="NA"
+introns.loc[(introns.flag == 0) & (introns.read_mate == "read1"), 'strand'] = "-"
+introns.loc[(introns.flag == 16) & (introns.read_mate == "read1"), 'strand'] = "+"
+introns.loc[(introns.flag == 0) & (introns.read_mate == "read2"), 'strand'] = "+"
+introns.loc[(introns.flag == 16) & (introns.read_mate == "read2"), 'strand'] = "-"
+
+
+### collapse the reads by id
+introns_final_collapsed=introns.groupby(['id'], as_index = False).agg(tuple)
+introns_final_collapsed['plus_reads']=[x.count('+') for x in introns_final_collapsed['strand']]
+introns_final_collapsed['minus_reads']=[x.count('-') for x in introns_final_collapsed['strand']]
+
+introns_final_collapsed['strand_sum']="NA"
+introns_final_collapsed.loc[((introns_final_collapsed.plus_reads > 0) & (introns_final_collapsed.minus_reads==0)), 'strand_sum'] = "+"
+introns_final_collapsed.loc[((introns_final_collapsed.plus_reads == 0) & (introns_final_collapsed.minus_reads>0)), 'strand_sum'] = "-"
+introns_final_collapsed.loc[((introns_final_collapsed.plus_reads == introns_final_collapsed.minus_reads)), 'strand_sum'] = "undefined"
+
+introns_final_collapsed.loc[((introns_final_collapsed.plus_reads > introns_final_collapsed.minus_reads)), 'strand_sum'] = "+"
+introns_final_collapsed.loc[((introns_final_collapsed.plus_reads < introns_final_collapsed.minus_reads)), 'strand_sum'] = "-"
+
+
+
+# ### read in the splicejunchx output file
+print("loading splicejunxchx output file...")
+juncs=pd.read_csv(splicejunx_path, sep=',', low_memory=False)
+juncs.loc[(juncs.motif ==1) & (juncs.STAR_annotation ==0), 'motif_sj'] = "1"
+juncs.loc[(juncs.motif ==2) & (juncs.STAR_annotation ==0), 'motif_sj'] = "2"
+juncs.loc[(juncs.motif ==3) & (juncs.STAR_annotation ==0), 'motif_sj'] = "3"
+juncs.loc[(juncs.motif ==4) & (juncs.STAR_annotation ==0), 'motif_sj'] = "4"
+juncs.loc[(juncs.motif ==5) & (juncs.STAR_annotation ==0), 'motif_sj'] = "5"
+juncs.loc[(juncs.motif ==6) & (juncs.STAR_annotation ==0), 'motif_sj'] = "6"
+juncs.loc[(juncs.motif ==1) & (juncs.STAR_annotation ==1), 'motif_sj'] = "21"
+juncs.loc[(juncs.motif ==2) & (juncs.STAR_annotation ==1), 'motif_sj'] = "22"
+juncs.loc[(juncs.motif ==3) & (juncs.STAR_annotation ==1), 'motif_sj'] = "23"
+juncs.loc[(juncs.motif ==4) & (juncs.STAR_annotation ==1), 'motif_sj'] = "24"
+juncs.loc[(juncs.motif ==5) & (juncs.STAR_annotation ==1), 'motif_sj'] = "25"
+juncs.loc[(juncs.motif ==6) & (juncs.STAR_annotation ==1), 'motif_sj'] = "26"
+juncs.loc[(juncs.motif ==0) & (juncs.STAR_annotation ==1), 'motif_sj'] = "20"
+juncs.loc[(juncs.motif ==0) & (juncs.STAR_annotation ==0), 'motif_sj'] = "0"
+juncs.loc[(juncs.strand_label == '+'), 'start'] = juncs.loc[(juncs.strand_label == '+'), '5_splice_site'].astype(str)
+juncs.loc[(juncs.strand_label == '+'), 'end'] = juncs.loc[(juncs.strand_label == '+'), '3_splice_site'].astype(str)
+juncs.loc[(juncs.strand_label == '-'), 'start'] = juncs.loc[(juncs.strand_label == '-'), '3_splice_site'].astype(str)
+juncs.loc[(juncs.strand_label == '-'), 'end'] = juncs.loc[(juncs.strand_label == '-'), '5_splice_site'].astype(str)
+juncs['id']= juncs['chr'].astype(str)+ "_" + juncs['start'].astype(str) + "_" + juncs['end'].astype(str)+ "_" + juncs['motif_sj'].astype(str)
+
+#### find flags for each junction in sj.out.tab file from the bam file
+juncs_final = pd.merge(juncs, introns_final_collapsed[['id','strand_sum']], on = ['id'], how = 'left')
+
+juncs_final['strand_sum'] = juncs_final['strand_sum'].fillna('0')
+
+print("writing output here: ",output_path)
+outfile=sample+'_splicejunchx_strand_assign.csv'
+print("output file name: ", outfile)
+juncs_final.to_csv(output_path+'/'+outfile, index=False, header= True, sep=',')
+
