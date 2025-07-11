@@ -18,3 +18,7 @@ CRYPTID-SS detects and annotates splice junctions from high-throughput RNA seque
 Download cryptidSS_main.sh, cryptidSS_filterSites.py and cryptidSS_strandAssign.py in same directory
 Download and install the prerequisite packages
 
+#Usage 
+```
+cryptidSS_main.sh -N $name -I $fastq -T $threads -S $index -A ${gtf} -G ${genome} -P ${phylop_file} -M ${maxent_dir} -X ${maxent_models} -Y ${maxent_mex25} -R ${repeats} -V ${variants}
+```
