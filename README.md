@@ -13,3 +13,8 @@ CRYPTID-SS detects and annotates splice junctions from high-throughput RNA seque
 - Pysam 0.20.0
 - Pyranges 0.1.2
 - splicejunxchx (PyPi)
+
+# Installation
+Download cryptidSS_main.sh, cryptidSS_filterSites.py and cryptidSS_strandAssign.py in same directory
+Download and install the prerequisite packages
+
