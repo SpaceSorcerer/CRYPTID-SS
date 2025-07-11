@@ -20,5 +20,6 @@ Download and install the prerequisite packages
 
 #Usage 
 ```
-cryptidSS_main.sh -N $name -I $fastq -T $threads -S $index -A ${gtf} -G ${genome} -P ${phylop_file} -M ${maxent_dir} -X ${maxent_models} -Y ${maxent_mex25} -R ${repeats} -V ${variants}
+cryptidSS_main.sh -N sample -I input_fastq -T threads -S star_index -A gtf -G genome -P phylop_file -M maxent_dir -X maxent_models -Y maxent_mex25 -R repeats -V variants
 ```
+
