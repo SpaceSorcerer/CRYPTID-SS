@@ -1,11 +1,15 @@
 # CRYPTID-SS
+# Overview
+CRYPTID-SS detects and annotates splice junctions from high-throughput RNA sequencing datasets using FASTQ files as input by following these steps:
+- Modifies FASTQ files for downstream analysis
+- Map reads with STAR
+- Identify gene-centric and genomic context-associated properties associated with each splice junction
+- Assign strand information for non-canonical and unannotated splice junctions
+- Filter splice junctions due to potential technical artifacts
+
 # Prerequisites
 - STAR 2.7.0e
 - Bedtools 2.28.0
 - Pysam 0.20.0
 - Pyranges 0.1.2
-
-- STAR 2.7.0e
-- Bedtools 2.28.0
-- Pysam 0.20.0
-- Pyranges 0.1.2
+- splicejunxchx (PyPi)
