@@ -1,6 +1,6 @@
 # CRYPTID-SS
 # Overview
-CRYPTID-SS detects and annotates splice junctions from high-throughput RNA sequencing datasets using FASTQ files as input by following these steps:
+CRYPTID-SS (CRYPTic IDentification of Splice Sites) is a pipeline which detects and annotates splice junctions from high-throughput RNA sequencing datasets using FASTQ files as input by following these steps:
 - Modifies FASTQ files for downstream analysis
 - Map reads with STAR
 - Identify gene-centric and genomic context-associated properties associated with each splice junction
