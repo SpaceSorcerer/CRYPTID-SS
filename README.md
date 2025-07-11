@@ -23,7 +23,7 @@ Download and install the prerequisite packages
 cryptidSS_main.sh -N sample -I input_fastq -T threads -S star_index -A gtf -G genome -P phylop_file -M maxent_dir -X maxent_models -Y maxent_mex25 -R repeats -V variants
 
 Arguments:
--N *sample name assigned to output file*
+-N _sample name assigned to output file_
 -I *path to input fastq*
 -T *number of available threads*
 -S *path to star index*
