@@ -1,22 +1,22 @@
 # CRYPTID-SS
 # Overview
-CRYPTID-SS (CRYPTic IDentification of Splice Sites) is a pipeline which detects and annotates splice junctions from high-throughput RNA sequencing datasets using FASTQ files as input by following these steps:
-- Modifies FASTQ files for downstream analysis
-- Map reads with STAR
-- Identify gene-centric and genomic context-associated properties associated with each splice junction
-- Assign strand information for non-canonical and unannotated splice junctions
-- Filter splice junctions due to potential technical artifacts
+CRYPTID-SS (CRYPTic IDentification of Splice Sites) is a python pipeline to detect and annotate cryptic splice junctions from high-throughput RNA sequencing datasets, using raw FASTQ files as input. Specifically, the workflow follows these steps:
+- modifies reads in FASTQ files for downstream analysis
+- map reads with STAR
+- identify gene-specific and genomic features associated with each splice junction
+- assign strand for non-canonical and unannotated splice junctions
+- filter splice junctions for potential technical artifacts in the data
 
-# Prerequisites
-- STAR 2.7.0e
-- Bedtools 2.28.0
-- Pysam 0.20.0
-- Pyranges 0.1.2
+# Prerequisites (versions used for development)
+- STAR (v2.7.0e)
+- bedtools (v2.28.0)
+- pysam (v0.20.0)
+- pyranges (v0.1.2)
 - splicejunxchx (PyPi)
 
 # Installation
-Download cryptidSS_main.sh, cryptidSS_filterSites.py and cryptidSS_strandAssign.py in same directory
 Download and install the prerequisite packages
+Download cryptidSS_main.sh, cryptidSS_filterSites.py and cryptidSS_strandAssign.py to the same directory
 
 # Usage 
 ```
