@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# get path to the scripts 
+# Get path to the scripts 
 SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 while getopts "N:I:T:S:A:G:P:M:X:Y:R:V:" flag
