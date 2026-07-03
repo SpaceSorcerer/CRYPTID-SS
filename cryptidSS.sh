@@ -7,9 +7,9 @@ SCRIPT_DIR=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 show_help() {
     echo "Usage: $(basename "$0") [OPTIONS]"
     echo ""
-    echo "Options (Can be passed in ANY order):"
+    echo "Options:"
     echo "  -h, --help               Show this help message and exit"
-    echo "  --sample STR             Sample name/ID"
+    echo "  --sample STR             Sample name"
     echo "  --input_fastq PATH       Path to the input FASTQ file"
     echo "  --threads INT            Number of computing threads to use"
     echo "  --star_index PATH        Path to STAR genome index directory"
