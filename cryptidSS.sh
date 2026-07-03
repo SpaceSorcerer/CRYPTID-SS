@@ -137,7 +137,7 @@ if [[ $missing_arg -eq 1 ]]; then
     echo "Pipeline execution aborted: Invalid filesystem paths."
     exit 1
 fi
-echo "All variables mapped and paths verified. Commencing tool initialization..."
+echo "All variables mapped and paths verified"
 #
 ####################################################################################
     echo "name: $sample";
@@ -190,9 +190,7 @@ mkdir ${work_dir}/${star_output}/splicejunxchx
 cd ${work_dir}/${star_output}/splicejunxchx
 filepath=${work_dir}/${star_output}/splicejunxchx
 h=${sample}_SJ.out.tab
-#h=test200_SJ.out.tab
-cons_file1=/pi/athma.pai-umw/analyses/eraj/K562_IDU_4SU/K562_4SU_rep1/trimmed_adapter_only_fastq/pear/subsample/strand_mod/star_align_hg38/splicejunxchx/jnc_df_26/all_spl_junc_Homo_sapiens.GRCh38.95.csv
-cons_file2=/pi/athma.pai-umw/analyses/eraj/K562_IDU_4SU/K562_4SU_rep1/trimmed_adapter_only_fastq/pear/subsample/strand_mod/star_align_hg38/splicejunxchx/jnc_df_26/cons_exons_Homo_sapiens.GRCh38.95.csv
+
 for x in $(seq 0 "$((threads-1))")
 do
 echo $x
@@ -203,7 +201,7 @@ cp -r ${maxent_models} .
 cp -r ${maxent_mex25} .
 done
 cd ${filepath}
-splicejunxchx ${gtf} ../${h} ./${sample_name}_splicejnxchx.csv -seqs ${genome} -phyloP ${phylop_file} 20 -supp ${cons_file1} ${cons_file2} -maxEnt -maxent_dir ${maxent_dir} -threads ${threads}
+splicejunxchx ${gtf} ../${h} ./${sample_name}_splicejnxchx.csv -seqs ${genome} -phyloP ${phylop_file} 20 -maxEnt -maxent_dir ${maxent_dir} -threads ${threads}
 
 echo "running strand correction"
 sample=test
