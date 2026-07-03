@@ -9,32 +9,31 @@ CRYPTID-SS (CRYPTic IDentification of Splice Sites) is a python pipeline to dete
 
 # Prerequisites (versions used for development)
 - STAR (v2.7.0e)
-- bedtools (v2.28.0)
+- bedtools (v2.26.0)
 - pysam (v0.20.0)
 - pyranges (v0.1.2)
 - splicejunxchx (PyPi)
 
 # Installation
 Download and install the prerequisite packages
-Download cryptidSS_main.sh, cryptidSS_filterSites.py and cryptidSS_strandAssign.py to the same directory
+Download cryptidSS.sh, cryptidSS_filterSites.py, and cryptidSS_strandAssign.py to the same directory
 
 # Usage 
 ```
-cryptidSS_main.sh -N sample -I input_fastq -T threads -S star_index -A gtf -G genome -P phylop_file -M maxent_dir -X maxent_models -Y maxent_mex25 -R repeats -V variants
-
+cryptidSS.sh 
 Arguments:
--N sample name assigned to output file
--I path to input fastq
--T number of available threads
--S path to star index
--A path to annotation gtf file
--G path to the genome fasta file
--P path phyloP conservation file (.bw)
--M path to directory containing maxent files
--X path to maxent models file
--Y path to maxent_mex25 file
--R path to repeat regions file
--V path to genomic variants file
-
+-h, --help               Show this help message and exit
+  --sample STR             Sample name
+  --input_fastq PATH       Path to the input FASTQ file
+  --threads INT            Number of computing threads to use
+  --star_index PATH        Path to STAR genome index directory
+  --gtf PATH               Path to the genome annotation GTF file
+  --genome PATH            Path to the reference genome FASTA file
+  --phylop_file PATH       Path to the PhyloP conservation score file
+  --maxent_dir PATH        Directory containing MaxEntScan scripts
+  --maxent_models PATH     Directory containing MaxEntScan models
+  --maxent_mex25 PATH      Path to MaxEntScan mex25 matrix
+  --repeats PATH           Path to repeats genomic interval file
+  --variants PATH          Path to input variants VCF file
 ```
 
