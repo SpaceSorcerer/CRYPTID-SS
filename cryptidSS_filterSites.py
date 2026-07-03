@@ -38,26 +38,31 @@ juncs2 = juncs.loc[(juncs['5_in_gene'] == juncs['3_in_gene']) & \
 juncs2 = juncs2.loc[(abs(juncs2['5_splice_site'] - juncs2['3_splice_site']) >= 25 )]
 # removing splice junctions annotated in multiple genes
 juncs2 = juncs2.loc[~juncs2['5_in_gene'].str.contains(";")]
-# removing splice junctions annotated in contigs
-juncs2 = juncs2.loc[~juncs2['chr'].str.contains("\\.")]
 
-unambig = juncs2.loc[juncs2['unidentified_strand'] == 0]
-ambig = juncs2.loc[juncs2['unidentified_strand'] == 1]
+
+# removing splice junctions annotated in contigs
+#juncs2 = juncs2.loc[~juncs2['chr'].str.contains("\\.")]
+juncs2 = juncs2.loc[~juncs2['chr'].astype(str).str.contains(r"\.")]
+
+unambig = juncs2.loc[juncs2['unidentified_strand'] == 0].copy()
+ambig = juncs2.loc[juncs2['unidentified_strand'] == 1].copy()
 # creating junction ID
+#import pdb; pdb.set_trace()
 positive = ambig.index[ambig['strand_label'] == "+"].tolist()
 negative = ambig.index[ambig['strand_label'] == "-"].tolist()
 ambig.loc[:,'junc_id'] = "empty"
+
 ambig.loc[positive,'junc_id'] = ambig.loc[positive,'chr'].astype(str) + "_" + \
                                 ambig.loc[positive,'5_splice_site'].astype(str) + "_" + \
                                 ambig.loc[positive,'3_splice_site'].astype(str) 
+
 ambig.loc[negative,'junc_id'] = ambig.loc[negative,'chr'].astype(str) + "_" + \
                                 ambig.loc[negative,'3_splice_site'].astype(str) + "_" + \
                                 ambig.loc[negative,'5_splice_site'].astype(str) 
 ambig_defined = ambig.loc[ambig['strand_sum'] == ambig['strand_label']]
-
 # make a final dataframe
 final_df = pd.concat([unambig, ambig_defined[unambig.columns.tolist()]])
-
+print("check5")
 # define function for index correction
 def index_correct(string):
     sort_string = delim.join(sorted(string.split(';')))
@@ -74,6 +79,7 @@ final_df['5_in_constitutiveexon'] = final_df['5_in_constitutiveexon'].astype(str
 final_df['3_in_constitutiveexon'] = final_df['3_in_constitutiveexon'].astype(str).apply(index_correct)
 final_df['5_in_constitutiveintron'] = final_df['5_in_constitutiveintron'].astype(str).apply(index_correct)
 final_df['3_in_constitutiveintron'] = final_df['3_in_constitutiveintron'].astype(str).apply(index_correct)
+
 
 import re
 def get_longest(x):
@@ -125,7 +131,6 @@ repeats_in_juncs = repeats_in_juncs[(repeats_in_juncs.junc_size - repeats_in_jun
 
 repeats['repeats_id'] = repeats['Chromosome'].astype(str) +"_"+ repeats['Start'].astype(str) + "_"+repeats['End'].astype(str)
 
-#import pdb; pdb.set_trace()
 if junc_in_repeats.length > 0 and repeats_in_juncs.length > 0:
     final_df_fil = final_df.loc[~(final_df['id'].isin(junc_in_repeats.id) | final_df['id'].isin(repeats_in_juncs.id)) ]
 elif junc_in_repeats.length > 0 and repeats_in_juncs.length ==0:
