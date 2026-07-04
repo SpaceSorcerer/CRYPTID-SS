@@ -16,6 +16,7 @@ CRYPTID-SS (CRYPTic IDentification of Splice Sites) is a python pipeline to dete
 
 # Installation
 (1) Download and install the prerequisite packages (make sure they are available on the system). 
+
 (2) Download cryptidSS.sh, cryptidSS_filterSites.py, and cryptidSS_strandAssign.py into one directory.
 
 # Usage 
