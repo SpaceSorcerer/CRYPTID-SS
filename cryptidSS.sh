@@ -84,6 +84,18 @@ while [[ $# -gt 0 ]]; do
             variants="$2"
             shift 2
             ;;
+        -*supp_juncs)
+            supp_juncs="$2"
+            shift 2
+            ;;
+        -*supp_exons)
+            supp_exons="$2"
+            shift 2
+            ;;
+        -*skip_star)
+            skip_star="1"
+            shift 1
+            ;;
         *)
             echo "Error: Unknown option '$1'"
             echo "Use --help to see available options."
@@ -158,69 +170,76 @@ sample_name=$sample
 input_file=$input_fastq
 threads=$threads
 
-echo "modifying fastq file"
-### modify the fastq files to concatenate two parts of the read names 
-zcat ${input_file} | sed '1~4s/ /_/' > ${sample_name}_mod.fastq
-echo "file modified"
-echo "zipping file"
-pigz -p ${threads} ${sample_name}_mod.fastq
-echo "zipping done"
+if [[ "${skip_star:-0}" != "1" ]]; then
+    echo "modifying fastq file"
+    ### modify the fastq files to concatenate two parts of the read names
+    zcat "${input_file}" | sed '1~4s/ /_/' > "${sample_name}_mod.fastq"
+    echo "file modified"
+    echo "zipping file"
+    pigz -f -p "${threads}" "${sample_name}_mod.fastq"
+    echo "zipping done"
 
-### mapping 
-echo "mapping"
-file1=${sample_name}_mod.fastq.gz
-mkdir star_output
-cd star_output
-STAR --runThreadN ${threads} --genomeDir ${star_index} --readFilesIn ../${file1} --readFilesCommand zcat --outFileNamePrefix ${sample_name}_ --outSAMtype BAM SortedByCoordinate --outSAMstrandField None --outSAMattributes All --outSJfilterOverhangMin 40 12 12 12 --outSJfilterCountUniqueMin 1 1 1 1 --alignIntronMin 100 --alignIntronMax 250000 --limitOutSJcollapsed 2000000 --outSJfilterDistToOtherSJmin 20 0 10 10 --alignSJstitchMismatchNmax 2 2 2 2
+    ### mapping
+    echo "mapping"
+    file1="${sample_name}_mod.fastq.gz"
+    mkdir -p star_output
+    cd star_output
+    STAR --runThreadN "${threads}" --genomeDir "${star_index}" --readFilesIn "../${file1}" --readFilesCommand zcat --outFileNamePrefix "${sample_name}_" --outSAMtype BAM SortedByCoordinate --outSAMstrandField None --outSAMattributes All --outSJfilterOverhangMin 40 12 12 12 --outSJfilterCountUniqueMin 1 1 1 1 --alignIntronMin 100 --alignIntronMax 250000 --limitOutSJcollapsed 2000000 --outSJfilterDistToOtherSJmin 20 0 10 10 --alignSJstitchMismatchNmax 2 2 2 2
 
-### filter the bam file to get uniquely mapped reads 
-module add samtools/1.9
-samtools view -H ${sample_name}_Aligned.sortedByCoord.out.bam > ${sample_name}_unique.sam
-samtools view ${sample_name}_Aligned.sortedByCoord.out.bam | awk '$18 != "jM:B:c,-1" && $12 == "NH:i:1" {print $0}' >> ${sample_name}_unique.sam
-samtools sort ${sample_name}_unique.sam | samtools view -b > ${sample_name}_unique.bam
-samtools index ${sample_name}_unique.bam
-rm ${sample_name}_unique.sam 
+    ### filter the bam file to get uniquely mapped junction-supporting reads (tag-name-aware, STAR-version safe)
+    if command -v module >/dev/null 2>&1; then
+        module add samtools/1.9 || true
+    fi
+    samtools view -H "${sample_name}_Aligned.sortedByCoord.out.bam" > "${sample_name}_unique.sam"
+    samtools view "${sample_name}_Aligned.sortedByCoord.out.bam" | awk '{
+        has_nh1=0; is_nojunc=0;
+        for(i=12;i<=NF;i++){
+            if($i=="NH:i:1") has_nh1=1;
+            if($i=="jM:B:c,-1") is_nojunc=1;
+        }
+        if(has_nh1 && !is_nojunc) print $0;
+    }' >> "${sample_name}_unique.sam"
+    samtools sort -@ "${threads}" "${sample_name}_unique.sam" | samtools view -b > "${sample_name}_unique.bam"
+    samtools index "${sample_name}_unique.bam"
+    rm -f "${sample_name}_unique.sam"
+else
+    cd star_output
+fi
 
 work_dir=$(pwd)
-### run splicejunchx on files 
+### run splicejunxchx on files
 echo "running splicejunxchx"
-
-
-mkdir ${work_dir}/${star_output}/splicejunxchx
-cd ${work_dir}/${star_output}/splicejunxchx
-filepath=${work_dir}/${star_output}/splicejunxchx
-h=${sample}_SJ.out.tab
+mkdir -p "${work_dir}/splicejunxchx"
+cd "${work_dir}/splicejunxchx"
+filepath="${work_dir}/splicejunxchx"
+h="${sample_name}_SJ.out.tab"
 
 for x in $(seq 0 "$((threads-1))")
 do
-echo $x
-cd ${filepath}
-mkdir jnc_df_${x}
-cd jnc_df_${x}
-cp -r ${maxent_models} .
-cp -r ${maxent_mex25} .
+    mkdir -p "${filepath}/jnc_df_${x}"
+    cp -r "${maxent_models}" "${filepath}/jnc_df_${x}/"
+    cp -r "${maxent_mex25}" "${filepath}/jnc_df_${x}/"
 done
-cd ${filepath}
-splicejunxchx ${gtf} ../${h} ./${sample_name}_splicejnxchx.csv -seqs ${genome} -phyloP ${phylop_file} 20 -maxEnt -maxent_dir ${maxent_dir} -threads ${threads}
+cd "${filepath}"
+supp_args=()
+if [[ -n "${supp_juncs:-}" && -n "${supp_exons:-}" ]]; then
+    supp_args=(-supp "${supp_juncs}" "${supp_exons}")
+fi
+splicejunxchx "${gtf}" "../${h}" "./${sample_name}_splicejnxchx.csv" "${supp_args[@]}" -seqs "${genome}" -phyloP "${phylop_file}" 20 -maxEnt -maxent_dir "${maxent_dir}" -threads "${threads}"
 
 echo "running strand correction"
-sample=test
-bam=${work_dir}/${star_output}/${sample_name}_unique.bam
-splicejunxchx=${work_dir}/${star_output}/splicejunxchx/${sample_name}_splicejnxchx.csv
-out_path=${work_dir}/
-cd ${work_dir}/
-python3 ${SCRIPT_DIR}/cryptidSS_strandAssign.py "${sample}" "${bam}" "${splicejunxchx}" "${out_path}"
+bam="${work_dir}/${sample_name}_unique.bam"
+splicejunxchx_csv="${work_dir}/splicejunxchx/${sample_name}_splicejnxchx.csv"
+out_path="${work_dir}"
+cd "${work_dir}"
+python3 "${SCRIPT_DIR}/cryptidSS_strandAssign.py" "${sample_name}" "${bam}" "${splicejunxchx_csv}" "${out_path}"
 
-
-
-### filter the splice sites and assign strand values 
+### filter the splice sites and assign strand values
 echo "filtering splice sites"
-#cd ${work_dir}
-raw_file=${work_dir}/${sample_name}_splicejunchx_strand_assign.csv
+raw_file="${work_dir}/${sample_name}_splicejunchx_strand_assign.csv"
 out_path=$(dirname "$work_dir")
-#out_path=${work_dir}
-final=splice_junctions.csv
-python3 ${SCRIPT_DIR}/cryptidSS_filterSites.py "${raw_file}" "${repeats}" "${variants}" "${out_path}" "${final}"
+final="${sample_name}_splice_junctions.csv"
+python3 "${SCRIPT_DIR}/cryptidSS_filterSites.py" "${raw_file}" "${repeats}" "${variants}" "${out_path}" "${final}"
 
 
 

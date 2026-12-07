@@ -35,13 +35,18 @@ read_list = []
 # for read in bam_it:read_list.append({'read_name' : read.query_name, 'flag' : read.flag, 'chr' : read.reference_name, 'jmbc':read.get_tag('jM'), 'jibi' :read.get_tag('jI') })
 
 for read in bam_it:
-        read_list.append({'read_name' : read.query_name, 'flag' : read.flag, 'chr' : read.reference_name, 'jmbc':read.get_tag('jM'), 'jibi' :read.get_tag('jI') })
+        if read.flag in (256, 272):
+            continue
+        if not read.has_tag('jM') or not read.has_tag('jI'):
+            continue
+        jm = read.get_tag('jM')
+        if len(jm) == 0 or jm[0] == -1:
+            continue
+        read_list.append({'read_name': read.query_name, 'flag': read.flag, 'chr': read.reference_name, 'jmbc': list(jm), 'jibi': list(read.get_tag('jI'))})
 
-#print (datetime.datetime.now() - cur_time)    
-#import pickle
-#df.to_pickle("df_102722_unique_junc.pkl")
 df = pd.DataFrame.from_dict(read_list)
-df=df[(df["flag"] != 256) & (df["flag"] != 272) & (df["jmbc"] != -1)]
+if df.empty:
+    raise RuntimeError(f"No spliced reads with jM/jI tags found in {bam_path}")
 
 
 ## assign read mate orientation to each read 
@@ -128,6 +133,14 @@ juncs['id']= juncs['chr'].astype(str)+ "_" + juncs['start'].astype(str) + "_" + 
 juncs_final = pd.merge(juncs, introns_final_collapsed[['id','strand_sum']], on = ['id'], how = 'left')
 
 juncs_final['strand_sum'] = juncs_final['strand_sum'].fillna('0')
+
+# QC assertion: strand concordance on annotated canonical junctions (STAR_annotation == 1)
+annot_sub = juncs_final[(juncs_final['STAR_annotation'] == 1) & (juncs_final['strand_sum'].isin(['+', '-']))]
+if len(annot_sub) > 0:
+    concord = (annot_sub['strand_sum'] == annot_sub['strand_label']).mean() * 100.0
+    print(f"QC_CANONICAL_STRAND_CONCORDANCE: {concord:.2f}% (n={len(annot_sub)})")
+    if concord < 90.0:
+        raise RuntimeError(f"Canonical strand concordance {concord:.2f}% < 90% — check library strandedness or read header mate parsing!")
 
 print("writing output here: ",output_path)
 outfile=sample+'_splicejunchx_strand_assign.csv'
