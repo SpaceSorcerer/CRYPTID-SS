@@ -85,10 +85,14 @@ introns = pd.DataFrame(data={'chr':chrs,'intron_start':coords_start2,'intron_end
 
 introns['id']= introns['chr'].astype(str)+ "_" + introns['intron_start'].astype(str) + "_" + introns['intron_end'].astype(str)+ "_" + introns['motif'].astype(str)
 introns['strand']="NA"
-introns.loc[(introns.flag == 0) & (introns.read_mate == "read1"), 'strand'] = "-"
-introns.loc[(introns.flag == 16) & (introns.read_mate == "read1"), 'strand'] = "+"
-introns.loc[(introns.flag == 0) & (introns.read_mate == "read2"), 'strand'] = "+"
-introns.loc[(introns.flag == 16) & (introns.read_mate == "read2"), 'strand'] = "-"
+# NOTE (Run801 / PEAR v0.9.11 empirical verification, 2026-12-07):
+# PEAR v0.9.11 writes .unassembled.reverse.fastq ALREADY reverse-complemented into R1
+# orientation, matching .assembled.fastq and .unassembled.forward.fastq (empirically
+# verified at 99.85%-99.91% concordance on 200k WT-chr-1 unique junction reads across
+# all 3 read classes). Therefore, for PEAR-pooled fr-firststrand libraries, both read1
+# and read2 map flag==0 -> '-' and flag==16 -> '+'.
+introns.loc[(introns.flag == 0) & (introns.read_mate.isin(["read1", "read2"])), 'strand'] = "-"
+introns.loc[(introns.flag == 16) & (introns.read_mate.isin(["read1", "read2"])), 'strand'] = "+"
 
 
 ### collapse the reads by id
