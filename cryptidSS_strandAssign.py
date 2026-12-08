@@ -50,7 +50,7 @@ if df.empty:
 
 
 ## assign read mate orientation to each read 
-name=df["read_name"].str.split("_", expand = True)
+name=df["read_name"].str.rsplit("_", n=1, expand = True)
 df['read_mate']=name.iloc[:,1]
 df['read']="NA"
 df.loc[df.read_mate.str.startswith('1:N:'), 'read'] = "read1"
